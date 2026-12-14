@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Fields Around a Transmission Line — 3D Explorer</title>
+<title>Monitorización de inclinación de torres de transporte eléctrico</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e14; font-family: "Segoe UI", system-ui, sans-serif; color: #dde3ea; }
   #app { position: fixed; inset: 0; }
@@ -50,21 +50,6 @@
   #readout { margin-top: 10px; padding-top: 9px; border-top: 1px solid #222c3b; font-size: 11.5px; color: #93a0b4; line-height: 1.7; }
   #readout b { color: #ffd479; font-weight: 600; }
 
-  /* ---- tower tilt sensor readout ---- */
-  #tiltSection { margin-top: 14px; padding-top: 11px; border-top: 1px solid #222c3b; }
-  #tiltSection h2 { margin: 0 0 4px; color: #8fa0b8; font-size: 11px; }
-  #tiltNote { margin: 0 0 9px; color: #718096; font-size: 10px; line-height: 1.4; }
-  .tilt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-  .tilt-card { min-width: 0; padding: 8px; background: #111925; border: 1px solid #29364a; border-radius: 7px; }
-  .tilt-card label { display: flex; justify-content: space-between; align-items: center; gap: 5px; margin-bottom: 5px; color: #aeb9c9; font-size: 10.5px; }
-  .tilt-card label span { color: #718096; font-size: 9px; }
-  .tilt-input-wrap { display: flex; align-items: baseline; gap: 4px; }
-  .tilt-input { width: 100%; min-width: 0; box-sizing: border-box; padding: 4px 5px; color: #dff4ff;
-    background: #0b111b; border: 1px solid #354761; border-radius: 5px; font: 600 15px 'Segoe UI',system-ui,sans-serif;
-    font-variant-numeric: tabular-nums; }
-  .tilt-input:focus { outline: none; border-color: #4a9cce; }
-  .tilt-unit { color: #7f91a9; font-size: 11px; }
-
   #modeBox { top: 14px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 5px;
              background: rgba(13,17,26,0.88); border: 1px solid #26303f; border-radius: 10px; padding: 6px;
              z-index: 12; }   /* stay above the legend so its buttons are never covered */
@@ -74,7 +59,7 @@
   .mode-row.seg { gap: 0; }
   .mode-row.seg .mode-btn:first-child { border-radius: 6px 0 0 6px; }
   .mode-row.seg .mode-btn:last-child { border-radius: 0 6px 6px 0; border-left: none; }
-  /* Vectors/Contours: independent pill toggles with a status dot */
+  /* Vectores/Contornos: independent pill toggles with a status dot */
   .tog-btn { width: 96px; padding: 6px 0; font-size: 12px; font-weight: 600; border-radius: 999px;
              border: 1px solid #2c3850; background: #10151f; color: #7f8ca0; cursor: pointer;
              display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -107,7 +92,7 @@
   #tourDim { position: fixed; inset: 0; background: rgba(4,7,12,0.62); z-index: 55; display: none; pointer-events: none; }
   #tourRing { position: fixed; z-index: 55; border: 2px solid #6db3f2; border-radius: 12px;
               box-shadow: 0 0 0 9999px rgba(4,7,12,0.62); pointer-events: none; display: none;
-              transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s; }
+              transition: left 0.25s, top 0.25s, width 0.25s, altura 0.25s; }
   #tourCard { position: fixed; z-index: 60; display: none; background: #101623; border: 1px solid #33415a;
               border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.55);
               box-sizing: border-box; }
@@ -116,9 +101,9 @@
   #tourNav { display: flex; align-items: center; gap: 8px; }
   #tourStepNum { font-size: 11px; color: #6d7a8c; margin-right: auto; }
   .tour-btn { padding: 7px 14px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-  #tourNext { background: #2c65b5; border: 1px solid #4a8fdd; color: #fff; }
-  #tourBack, #tourSkip { background: #141a26; border: 1px solid #2c3850; color: #93a0b4; }
-  #tourBack:disabled { opacity: 0.4; cursor: default; }
+  #tourSiguiente { background: #2c65b5; border: 1px solid #4a8fdd; color: #fff; }
+  #tourAnterior, #tourOmitir { background: #141a26; border: 1px solid #2c3850; color: #93a0b4; }
+  #tourAnterior:disabled { opacity: 0.4; cursor: default; }
 
   #panelHead { cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; }
   #panelChevron { display: inline-block; transition: transform 0.2s; font-size: 11px; }
@@ -126,11 +111,77 @@
   #panel.collapsed { padding-bottom: 10px; }
   #panel.collapsed #panelChevron { transform: rotate(-90deg); }
 
+
+  /* ---- tower tilt monitoring dashboard ---- */
+  body:not(.field-view) #modeBox, body:not(.field-view) #legend,
+  body:not(.field-view) #chartBox, body:not(.field-view) #phasorBox,
+  body:not(.field-view) #hint, body:not(.field-view) #chips { display:none !important; }
+  body:not(.field-view) #panel { display:none !important; }
+  body.field-view #tiltHeader, body.field-view #tiltPanel, body.field-view #tiltHelp { display:none !important; }
+  #viewToggle { position:fixed; z-index:40; top:14px; left:14px; padding:9px 13px;
+    border:1px solid #47709b; border-radius:8px; background:rgba(17,39,62,.96);
+    color:#e4f2ff; font:600 12px "Segoe UI",system-ui,sans-serif; cursor:pointer;
+    box-shadow:0 3px 14px rgba(0,0,0,.3); }
+  #viewToggle:hover { background:#204b73; }
+  body.field-view #viewToggle { top:180px; left:14px; background:rgba(44,28,59,.96); border-color:#8060a0; }
+  body.field-view #viewToggle:hover { background:#563b70; }
+  #tiltHeader { position:absolute; z-index:20; top:14px; left:50%; transform:translateX(-50%);
+    width:min(520px, calc(100vw - 340px)); box-sizing:border-box; text-align:center;
+    padding:11px 18px; border:1px solid #2a3a50; border-radius:12px;
+    background:rgba(10,17,28,.88); backdrop-filter:blur(8px); }
+  #tiltHeader .eyebrow { color:#77a9dc; font-size:10px; font-weight:700; letter-spacing:1.6px; text-transform:uppercase; }
+  #tiltHeader h1 { margin:3px 0 2px; color:#f0f5fc; font-size:18px; letter-spacing:.2px; }
+  #tiltHeader p { margin:0; color:#91a2b9; font-size:11px; }
+  #tiltPanel { position:absolute; z-index:20; top:14px; right:14px; width:300px; max-height:calc(100vh - 28px);
+    overflow:auto; box-sizing:border-box; padding:15px; border:1px solid #2a3a50; border-radius:12px;
+    background:rgba(10,17,28,.92); backdrop-filter:blur(8px); }
+  #tiltPanel h2 { margin:0 0 11px; color:#8fa5c0; font-size:11px; letter-spacing:1.3px; text-transform:uppercase; }
+  .tilt-kpis { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tilt-kpi { padding:10px; border:1px solid #27364a; border-radius:8px; background:#111b2a; }
+  .tilt-kpi span { display:block; color:#8fa0b8; font-size:10px; margin-bottom:5px; }
+  .tilt-kpi strong { display:block; color:#f2f6fc; font-size:22px; font-variant-numeric:tabular-nums; }
+  .tilt-kpi small { color:#8fa0b8; font-size:10px; }
+  #tiltStatus { display:flex; align-items:center; gap:7px; margin:10px 0 13px; font-size:11px; color:#aeb9c9; }
+  #tiltStatus i { width:8px; height:8px; border-radius:50%; background:#4ade80; box-shadow:0 0 8px #4ade8066; }
+  #tiltStatus.warn i { background:#fbbf24; box-shadow:0 0 8px #fbbf2466; }
+  #tiltStatus.alert i { background:#fb7185; box-shadow:0 0 8px #fb718566; }
+  .tilt-control { margin:11px 0; }
+  .tilt-control label { display:block; margin-bottom:5px; color:#aeb9c9; font-size:11px; }
+  .tilt-control select, .tilt-control input[type=file] { width:100%; box-sizing:border-box; padding:8px;
+    border:1px solid #2c3b52; border-radius:7px; background:#121c2b; color:#e7edf6; font:12px inherit; }
+  .tilt-control input[type=file] { font-size:10px; }
+  .tilt-actions { display:flex; gap:7px; }
+  .tilt-actions button { flex:1; padding:8px 7px; border:1px solid #345477; border-radius:7px;
+    background:#173453; color:#dcecff; font-size:11px; font-weight:600; cursor:pointer; }
+  .tilt-actions button.secondary { border-color:#344154; background:#172130; color:#b5c2d3; }
+  #csvMessage { margin:7px 0 0; color:#8798ae; font-size:10px; line-height:1.45; }
+  #tiltChartWrap { margin-top:12px; padding-top:11px; border-top:1px solid #263448; }
+  #tiltChartTitle { margin-bottom:5px; color:#aeb9c9; font-size:11px; }
+  #tiltChart { width:100%; height:116px; display:block; }
+  #recordSlider { width:100%; accent-color:#60a5fa; margin:8px 0 2px; }
+  #recordMeta { display:flex; justify-content:space-between; color:#8092aa; font-size:10px; }
+  #tiltLegend { display:flex; gap:12px; margin-top:7px; color:#91a2b9; font-size:10px; }
+  #tiltLegend span:before { content:''; display:inline-block; width:8px; height:3px; margin:0 5px 2px 0; background:#38bdf8; }
+  #tiltLegend span:last-child:before { background:#f59e0b; }
+  #tiltHelp { position:absolute; z-index:15; bottom:16px; left:16px; max-width:330px; padding:9px 12px;
+    border:1px solid #29384b; border-radius:8px; background:rgba(10,17,28,.8); color:#94a3b8; font-size:10px; }
+  #tiltHelp b { color:#dbeafe; }
+  @media(max-width:850px) {
+    #tiltHeader { top:8px; left:8px; transform:none; width:calc(100vw - 16px); padding:8px 10px; }
+    #tiltHeader h1 { font-size:15px; }
+    #tiltPanel { top:auto; bottom:8px; left:8px; right:8px; width:auto; max-height:48vh; padding:11px; }
+    #tiltPanel h2 { margin-bottom:7px; }
+    .tilt-kpi { padding:7px; }
+    .tilt-kpi strong { font-size:18px; }
+    #tiltChart { height:75px; }
+    #tiltHelp { display:none; }
+  }
+
   /* ---- small screens: bottom-sheet panel, scaled overlays ---- */
   @media (max-width: 700px), (max-height: 540px) {
     #legend { top: 8px; padding: 7px 9px; }
     #legendCanvas { width: 12px; height: 92px; }
-    /* Configuration sheet floats ABOVE the chips row so the buttons stay reachable */
+    /* Configuración sheet floats ABOVE the chips row so the buttons stay reachable */
     /* the header is a fixed top bar OUTSIDE the scroll area; only the body scrolls
        beneath it. This makes it impossible for any control — including native
        range/checkbox thumbs that ignore z-index — to paint over the title. */
@@ -146,7 +197,7 @@
     #modeBox { top: 8px; left: auto; right: 8px; transform: none; padding: 4px; }
     #modeBox .mode-btn, #modeBox .tog-btn { width: 72px; padding: 6px 0; }
     #chips { left: 8px; right: 8px; bottom: 8px; }
-    #chipCine { display: none; }   /* moved into the Configuration menu on mobile */
+    #chipCine { display: none; }   /* moved into the Configuración menu on mobile */
     .cine-row { display: flex; }
     #chartBox { left: 8px; bottom: 100px; padding: 6px 8px 4px; }
     #chartCanvas { width: min(300px, calc(100vw - 118px)); height: auto; aspect-ratio: 680 / 260; }
@@ -165,19 +216,60 @@
 </head>
 <body>
 <div id="app"></div>
+<button id="viewToggle" type="button" aria-pressed="false">Ver campos eléctricos</button>
+
+<div id="tiltHeader" class="overlay">
+  <div class="eyebrow">Monitorización de la salud estructural · cimentaciones</div>
+  <h1>Monitorización de inclinación de torres eléctricas</h1>
+  <p>Inclinación medida en la cimentación · respuesta 3D de la torre · datos temporales</p>
+</div>
+
+<section id="tiltPanel" class="overlay" aria-label="Controles de monitorización de inclinación de la torre">
+  <h2>Medición de inclinación en tiempo real</h2>
+  <div class="tilt-kpis">
+    <div class="tilt-kpi"><span>INCLINACIÓN X · longitudinal</span><strong id="tiltX">0.00°</strong><small>grados</small></div>
+    <div class="tilt-kpi"><span>INCLINACIÓN Y · transversal</span><strong id="tiltY">0.00°</strong><small>grados</small></div>
+    <div class="tilt-kpi"><span>INCLINACIÓN RESULTANTE</span><strong id="tiltR">0.00°</strong><small>√(X² + Y²)</small></div>
+    <div class="tilt-kpi"><span>TORRE SELECCIONADA</span><strong id="towerName" style="font-size:17px">T-01</strong><small id="sampleTime">Modo de simulación</small></div>
+  </div>
+  <div id="tiltStatus"><i></i><span id="statusText">Normal · dentro del umbral orientativo</span></div>
+
+  <div class="tilt-control">
+    <label for="towerSelect">Identificador de torre / sensor</label>
+    <select id="towerSelect"><option value="T-01">T-01</option><option value="T-02">T-02</option><option value="T-03">T-03</option><option value="T-04">T-04</option></select>
+  </div>
+  <div class="tilt-control">
+    <label>Origen de los datos medidos</label>
+    <div id="csvMessage">El origen de datos CSV aún no está configurado. Añadiremos la ubicación y la conexión cuando nos indiques la ruta del archivo. Columnas esperadas: timestamp, tower_id, tilt_x_deg, tilt_y_deg (o tilt_deg para un solo eje).</div>
+  </div>
+  <div class="tilt-actions">
+    <button id="sampleCsv" class="secondary">Cargar datos de ejemplo</button>
+    <button id="clearCsv" class="secondary">Borrar datos</button>
+  </div>
+
+  <div id="tiltChartWrap">
+    <div id="tiltChartTitle">Historial de inclinación · torre seleccionada</div>
+    <canvas id="tiltChart" width="560" height="180"></canvas>
+    <div id="tiltLegend"><span>Inclinación X</span><span>Inclinación Y</span></div>
+    <input id="recordSlider" type="range" min="0" max="0" value="0" step="1">
+    <div id="recordMeta"><span id="recordIndex">Sin registros</span><span id="recordDate">—</span></div>
+  </div>
+</section>
+<div id="tiltHelp" class="overlay"><b>Vista 3D:</b> arrastra para orbitar · desplaza para zoom · botón derecho y arrastra para desplazar. La inclinación de la torre está exagerada solo para facilitar su visualización; las lecturas se expresan en grados.</div>
+
 
 <div id="modeBox" class="overlay">
-  <div class="mode-row seg"><button id="btnE" class="mode-btn active">E field</button>
-    <button id="btnB" class="mode-btn">B field</button></div>
-  <div class="mode-row"><button id="btnVec" class="tog-btn active">Vectors</button>
-    <button id="btnPot" class="tog-btn">Contours</button>
-    <button id="btnPlane" class="tog-btn active">2D plane</button></div>
+  <div class="mode-row seg"><button id="btnE" class="mode-btn active">Campo E</button>
+    <button id="btnB" class="mode-btn">Campo B</button></div>
+  <div class="mode-row"><button id="btnVec" class="tog-btn active">Vectores</button>
+    <button id="btnPot" class="tog-btn">Contornos</button>
+    <button id="btnPlane" class="tog-btn active">Plano 2D</button></div>
 </div>
 
 <div id="legend" class="overlay">
-  <div id="legendTitle">|E| field</div>
+  <div id="legendTitle">Campo |E|</div>
   <div class="bar-row">
-    <canvas id="legendCanvas" width="16" height="140"></canvas>
+    <canvas id="legendCanvas" width="16" altura="140"></canvas>
     <div id="legendLabels">
       <span id="legHi"></span>
       <span id="legMid"></span>
@@ -187,48 +279,38 @@
 </div>
 
 <div id="panel" class="overlay">
-  <h2 id="panelHead">Configuration <span id="panelChevron">▾</span></h2>
+  <h2 id="panelHead">Configuración <span id="panelChevron">▾</span></h2>
   <div id="panelBody">
-  <div class="ctl"><label>Voltage (L-L, rms) <b id="vVal"></b></label>
+  <div class="ctl"><label>Tensión (fase-fase, eficaz) <b id="vVal"></b></label>
     <input type="range" id="vSlider" min="69" max="765" step="1" value="500"></div>
-  <div class="ctl"><label>Current per phase (rms) <b id="iVal"></b></label>
+  <div class="ctl"><label>Corriente por fase (eficaz) <b id="iVal"></b></label>
     <input type="range" id="iSlider" min="0" max="3000" step="50" value="1000"></div>
-  <div class="ctl"><label>Phase spacing <b id="sVal"></b></label>
+  <div class="ctl"><label>Separación entre fases <b id="sVal"></b></label>
     <input type="range" id="sSlider" min="4" max="15" step="0.5" value="9"></div>
-  <div class="ctl"><label>Conductor height (midspan) <b id="hVal"></b></label>
+  <div class="ctl"><label>Altura del conductor (centro del vano) <b id="hVal"></b></label>
     <input type="range" id="hSlider" min="8" max="35" step="0.5" value="20"></div>
-  <div class="ctl"><label>Sag (midspan) <b id="sagVal"></b></label>
+  <div class="ctl"><label>Flecha (centro del vano) <b id="sagVal"></b></label>
     <input type="range" id="sagSlider" min="3" max="25" step="0.5" value="7"></div>
-  <div class="ctl"><label>Subconductors per bundle <b id="nVal"></b></label>
+  <div class="ctl"><label>Subconductores por haz <b id="nVal"></b></label>
     <input type="range" id="nSlider" min="1" max="4" step="1" value="2"></div>
-  <div class="ctl"><label>Bundle spacing <b id="bVal"></b></label>
+  <div class="ctl"><label>Separación del haz <b id="bVal"></b></label>
     <input type="range" id="bSlider" min="20" max="60" step="1" value="45"></div>
-  <div class="ctl"><label>Subconductor diameter <b id="dVal"></b></label>
+  <div class="ctl"><label>Diámetro del subconductor <b id="dVal"></b></label>
     <input type="range" id="dSlider" min="10" max="50" step="0.1" value="25.1"></div>
-  <div class="ctl"><label>Animation speed <b id="aVal"></b></label>
+  <div class="ctl"><label>Velocidad de animación <b id="aVal"></b></label>
     <input type="range" id="aSlider" min="0" max="1" step="0.05" value="0.25"></div>
-  <div class="ctl plane-ctl"><label>Cross-section position <b id="zVal"></b></label>
+  <div class="ctl plane-ctl"><label>Posición de la sección transversal <b id="zVal"></b></label>
     <input type="range" id="zSlider" min="-130" max="130" step="1" value="0"></div>
-  <div class="ctl plane-ctl"><label>Cross-section opacity <b id="paVal"></b></label>
+  <div class="ctl plane-ctl"><label>Opacidad de la sección transversal <b id="paVal"></b></label>
     <input type="range" id="paSlider" min="0.1" max="1" step="0.01" value="0.94"></div>
-  <h2 style="margin-top:12px">View</h2>
-  <div class="check-row"><input type="checkbox" id="planeChk" checked><label for="planeChk">Cross-section plane (2D)</label></div>
-  <div class="check-row"><input type="checkbox" id="cloudChk" checked><label for="cloudChk">3D field arrows (volume)</label></div>
-  <div class="check-row"><input type="checkbox" id="sheetsChk" checked><label for="sheetsChk">3D contour sheets (contours view)</label></div>
-  <div class="check-row"><input type="checkbox" id="zeroChk"><label for="zeroChk">Zero-potential plane (contours view)</label></div>
-  <div class="check-row"><input type="checkbox" id="arrowsChk" checked><label for="arrowsChk">Field direction arrows</label></div>
-  <div class="check-row"><input type="checkbox" id="shieldChk" checked><label for="shieldChk">Shield wires (grounded, in E-field solve)</label></div>
-  <div class="check-row cine-row"><input type="checkbox" id="cineChk"><label for="cineChk">🎬 Cinematic fly-through</label></div>
-  <section id="tiltSection" aria-labelledby="tiltHeading">
-    <h2 id="tiltHeading">Tower tilt monitoring</h2>
-    <p id="tiltNote">Tilt sensor readings · degrees from vertical · enter measured values</p>
-    <div class="tilt-grid">
-      <div class="tilt-card"><label for="tilt0">Tower 1 <span>Sensor T1</span></label><div class="tilt-input-wrap"><input class="tilt-input" id="tilt0" type="number" min="-90" max="90" step="0.01" value="0.00" aria-label="Tower 1 tilt in degrees"><span class="tilt-unit">°</span></div></div>
-      <div class="tilt-card"><label for="tilt1">Tower 2 <span>Sensor T2</span></label><div class="tilt-input-wrap"><input class="tilt-input" id="tilt1" type="number" min="-90" max="90" step="0.01" value="0.00" aria-label="Tower 2 tilt in degrees"><span class="tilt-unit">°</span></div></div>
-      <div class="tilt-card"><label for="tilt2">Tower 3 <span>Sensor T3</span></label><div class="tilt-input-wrap"><input class="tilt-input" id="tilt2" type="number" min="-90" max="90" step="0.01" value="0.00" aria-label="Tower 3 tilt in degrees"><span class="tilt-unit">°</span></div></div>
-      <div class="tilt-card"><label for="tilt3">Tower 4 <span>Sensor T4</span></label><div class="tilt-input-wrap"><input class="tilt-input" id="tilt3" type="number" min="-90" max="90" step="0.01" value="0.00" aria-label="Tower 4 tilt in degrees"><span class="tilt-unit">°</span></div></div>
-    </div>
-  </section>
+  <h2 style="margin-top:12px">Visualización</h2>
+  <div class="check-row"><input type="checkbox" id="planeChk" checked><label for="planeChk">Plano de sección transversal (2D)</label></div>
+  <div class="check-row"><input type="checkbox" id="cloudChk" checked><label for="cloudChk">Flechas del campo 3D (volumen)</label></div>
+  <div class="check-row"><input type="checkbox" id="sheetsChk" checked><label for="sheetsChk">Superficies de contorno 3D (vista de contornos)</label></div>
+  <div class="check-row"><input type="checkbox" id="zeroChk"><label for="zeroChk">Plano equipotencial cero (vista de contornos)</label></div>
+  <div class="check-row"><input type="checkbox" id="arrowsChk" checked><label for="arrowsChk">Flechas de dirección del campo</label></div>
+  <div class="check-row"><input type="checkbox" id="shieldChk" checked><label for="shieldChk">Cables de guarda (conectados a tierra, en el cálculo del campo E)</label></div>
+  <div class="check-row cine-row"><input type="checkbox" id="cineChk"><label for="cineChk">🎬 Recorrido cinematográfico</label></div>
   <div id="readout"></div>
   </div>
 </div>
@@ -236,20 +318,20 @@
 <div id="chartBox" class="overlay">
   <div id="chartTitle"></div>
   <div id="chartRow">
-    <canvas id="chartCanvas" width="680" height="260"></canvas>
+    <canvas id="chartCanvas" width="680" altura="260"></canvas>
     <div id="probeCol">
       <b id="probeVal">1.00 m</b>
       <input type="range" id="probeSlider" orient="vertical" min="0" max="10" step="0.25" value="1">
-      <span>height</span>
+      <span>altura</span>
     </div>
   </div>
 </div>
 
 <div id="chips" class="overlay">
-  <button id="chipChart" class="chip active">Field profile</button>
-  <button id="chipPhasor" class="chip">Phase voltages</button>
-  <button id="chipRotate" class="chip" title="Auto-rotate the camera">↻ Rotate</button>
-  <button id="chipCine" class="chip" title="Cinematic camera fly-through (for screen recording)">🎬 Cinematic</button>
+  <button id="chipChart" class="chip active">Perfil del campo</button>
+  <button id="chipPhasor" class="chip">Tensiones de fase</button>
+  <button id="chipRotate" class="chip" title="Auto-rotate the camera">↻ Girar</button>
+  <button id="chipCine" class="chip" title="Recorrido cinematográfico de la cámara (para grabación de pantalla)">🎬 Cinemático</button>
   <button id="chipTour" class="chip" title="Guided tour">?</button>
 </div>
 
@@ -260,18 +342,18 @@
   <p id="tourText"></p>
   <div id="tourNav">
     <span id="tourStepNum"></span>
-    <button id="tourSkip" class="tour-btn">Skip</button>
-    <button id="tourBack" class="tour-btn">Back</button>
-    <button id="tourNext" class="tour-btn">Next</button>
+    <button id="tourOmitir" class="tour-btn">Omitir</button>
+    <button id="tourAnterior" class="tour-btn">Anterior</button>
+    <button id="tourSiguiente" class="tour-btn">Siguiente</button>
   </div>
 </div>
 
 <div id="phasorBox" class="overlay" style="display:none">
-  <div id="phasorTitle">Phase voltages</div>
-  <canvas id="phasorCanvas" width="300" height="300"></canvas>
+  <div id="phasorTitle">Tensiones de fase</div>
+  <canvas id="phasorCanvas" width="300" altura="300"></canvas>
 </div>
 
-<div id="hint" class="overlay">drag to orbit · scroll to zoom · right-drag to pan</div>
+<div id="hint" class="overlay">arrastra para orbitar · desplaza para zoom · botón derecho y arrastra para desplazar</div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -296,19 +378,19 @@ const B_LO = 2e-7,  B_HI = 1e-3;  // T
 // ---------------------------------------------------------------- state
 const state = {
   mode: 'E',
-  showVectors: true,              // vector layer: field arrows (2D + 3D)
-  showContours: false,            // contour layer: potential plane + 3D sheets
+  showVectores: true,              // vector layer: field arrows (2D + 3D)
+  showContornos: false,            // contour layer: potential plane + 3D sheets
   vLL: 500e3,
   iRms: 1000,
   spacing: 9,
-  height: 20,                     // conductor height at MIDSPAN (where the field plane is)
+  height: 20,                     // conductor altura at MIDSPAN (where the field plane is)
   nSub: 2,
   bundleSpacing: 0.45,
   condDiam: 25.1,                 // subconductor diameter (mm), used in the P matrix
   sag: 7,                         // conductor sag at midspan (m)
   visHz: 0.25,
   planeZ: 0,                      // cross-section position along the middle span
-  probeH: 1,                      // probe height for the field profile chart (m)
+  probeH: 1,                      // probe altura for the field profile chart (m)
   eLoExp: Math.log10(2000),       // log-scale floor for E: 2000 V/m default
   bLoExp: Math.log10(5e-6),       // log-scale floor for B: 5 µT default
   showArrows: true,
@@ -324,7 +406,7 @@ const activeLo = () => 10 ** (state.mode === 'E' ? state.eLoExp : state.bLoExp);
 
 // derived geometry, shared by physics and visuals
 function geom() {
-  const hAtt = state.height + state.sag;        // conductor attach height at tower
+  const hAtt = state.height + state.sag;        // conductor attach altura at tower
   const armY = hAtt + INS_LEN;                  // crossarm bottom chord
   const armTop = armY + 1.7;
   const throatY = hAtt - 3.0;                   // column top: below the center conductor
@@ -334,7 +416,7 @@ function geom() {
   const shieldX = state.spacing * 0.72;
   const shieldSag = state.sag * 0.75;           // shield wires are strung tighter
   const shieldPeakY = armTop + 3.9;             // shield attach at tower
-  const shieldMidY = shieldPeakY - shieldSag;   // shield height at midspan (physics)
+  const shieldMidY = shieldPeakY - shieldSag;   // shield altura at midspan (physics)
   return { hAtt, armY, armTop, throatY, xCup, shieldX, shieldSag, shieldPeakY, shieldMidY };
 }
 
@@ -384,7 +466,7 @@ function solveSliceConductors(z) {
   const Ipk = state.iRms * Math.sqrt(2) / state.nSub;
   const offs = bundleOffsets();
 
-  // conductor heights at this position along the span (sag)
+  // conductor alturas at this position along the span (sag)
   const HS = SPAN / 2;
   const sagT = 1 - (z / HS) ** 2;               // 1 at midspan, 0 at the towers
   const condY = g.hAtt - state.sag * sagT;
@@ -537,12 +619,12 @@ const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 20
 const controls = new OrbitControls(camera, renderer.domElement);
 // frame the scene for the current aspect ratio: wide enough to include the field
 // plane at midspan AND the nearest tower; pull back further on portrait screens
-function setInitialView() {
+function setInitialVisualización() {
   const f = Math.min(2.2, Math.max(1, 1.35 / camera.aspect));
   camera.position.set(135 * f, 48 + 16 * (f - 1), 165 * f);
   controls.target.set(0, 18, -55);
 }
-setInitialView();
+setInitialVisualización();
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.52;
 controls.minDistance = 10;
@@ -560,8 +642,8 @@ scene.add(rim);
 const sky = new THREE.Mesh(
   new THREE.SphereGeometry(900, 24, 16),
   new THREE.ShaderMaterial({
-    side: THREE.BackSide, fog: false, depthWrite: false,
-    vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    side: THREE.AnteriorSide, fog: false, depthWrite: false,
+    vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelVisualizaciónMatrix * vec4(position,1.0); }`,
     fragmentShader: `varying vec3 vP;
       void main(){
         float h = clamp(vP.y / 900.0, 0.0, 1.0);
@@ -588,6 +670,7 @@ scene.add(grid);
 // ---------------------------------------------------------------- line hardware (towers, conductors, insulators)
 let hardware = new THREE.Group();
 scene.add(hardware);
+let towerVisuals = [];
 const condMat = new THREE.MeshStandardMaterial({ color: 0xc4cad4, metalness: 0.9, roughness: 0.3 });
 const shieldMat = new THREE.MeshStandardMaterial({ color: 0x8a9099, metalness: 0.9, roughness: 0.4 });
 const latticeMat = new THREE.LineBasicMaterial({ color: 0x7d8794, transparent: true, opacity: 0.95 });
@@ -600,7 +683,7 @@ function disposeGroup(g) {
   g.clear();
 }
 
-// lattice tower as line segments, parametric in arm height / width
+// lattice tower as line segments, parametric in arm altura / width
 function buildTowerPoints() {
   const g = geom();
   const armW = state.spacing + 2.2;
@@ -722,9 +805,15 @@ function rebuildHardware() {
   // towers
   const towerGeo = new THREE.BufferGeometry().setFromPoints(buildTowerPoints());
   const vGeo = new THREE.BufferGeometry().setFromPoints(buildVStringPoints());
-  for (const tz of TOWER_ZS) {
-    const t = new THREE.LineSegments(towerGeo, latticeMat); t.position.z = tz; hardware.add(t);
-    const v = new THREE.LineSegments(vGeo, insMat); v.position.z = tz; hardware.add(v);
+  towerVisuals = [];
+  for (let ti = 0; ti < TOWER_ZS.length; ti++) {
+    const tz = TOWER_ZS[ti];
+    const towerGroup = new THREE.Group();
+    towerGroup.position.set(0, 0, tz);
+    const t = new THREE.LineSegments(towerGeo, latticeMat); towerGroup.add(t);
+    const v = new THREE.LineSegments(vGeo, insMat); towerGroup.add(v);
+    hardware.add(towerGroup);
+    towerVisuals.push(towerGroup);
   }
 
   // phase conductors: catenary spans between towers, bundle offsets constant along span
@@ -761,7 +850,7 @@ const fieldUniforms = {
   uMode:  { value: 0 },
   uLogLo: { value: Math.log(E_LO) },
   uLogHi: { value: Math.log(E_HI) },
-  uView:  { value: 0 },
+  uVisualización:  { value: 0 },
   uPotScale: { value: 1 },
   uContourStep: { value: 1 },
   uShowZero: { value: 0 },
@@ -833,7 +922,7 @@ const FIELD_GLSL = /* glsl */`
 
   // scalar potential: V (E mode, with ground images) or A_z (B mode; its
   // iso-lines are the magnetic field lines). Balanced sources keep A_z finite.
-  uniform int uView;          // 0 = vector magnitude, 1 = potential contours
+  uniform int uVisualización;          // 0 = vector magnitude, 1 = potential contours
   uniform float uPotScale;    // color saturation amplitude
   uniform float uContourStep; // physical units per iso-line
   uniform float uShowZero;    // 1 = highlight the zero-potential contour, 0 = hide
@@ -889,7 +978,7 @@ const fieldPlane = new THREE.Mesh(
       uniform float uAlpha;
       varying vec2 vWorld;
       void main() {
-        if (uView == 1) {
+        if (uVisualización == 1) {
           float pot = potential(vWorld);
           vec3 col = divmap(pot / uPotScale);
           float c = pot / uContourStep;
@@ -927,9 +1016,9 @@ function pushUniforms() {
   fieldUniforms.uMode.value = state.mode === 'E' ? 0 : 1;
   fieldUniforms.uLogLo.value = Math.log(activeLo());
   fieldUniforms.uLogHi.value = Math.log(state.mode === 'E' ? E_HI : B_HI);
-  fieldUniforms.uView.value = state.showContours ? 1 : 0;
+  fieldUniforms.uVisualización.value = state.showContornos ? 1 : 0;
   fieldUniforms.uShowZero.value = state.showZero ? 1 : 0;
-  if (state.showContours) {
+  if (state.showContornos) {
     // saturation amplitude: max potential phasor over the significant region
     const ext = fieldExtent || 40;
     let m = 0;
@@ -999,7 +1088,7 @@ function updateArrows(cosT, sinT) {
     const t = magT(mag, isE);
     const sz = arrowSize(t);
     _dir.set(fx / (mag || 1), fy / (mag || 1), 0);
-    _q.setFromUnitVectors(_up, _dir);
+    _q.setFromUnitVectores(_up, _dir);
     _s.set(sz ? sz.w : 0, sz ? sz.len : 0, sz ? sz.w : 0);
     const [cr, cg, cb] = cmapJS(0.22 + 0.78 * t, state.mode);  // colormap-matched, floor-lifted
     _c.setRGB(cr, cg, cb);
@@ -1052,7 +1141,7 @@ function updateVolArrows(cosT, sinT) {
     const t = magT(mag, isE);
     const sz = arrowSize(t);
     _dir.set(fx / (mag || 1), fy / (mag || 1), 0);
-    _q.setFromUnitVectors(_up, _dir);
+    _q.setFromUnitVectores(_up, _dir);
     _s.set(sz ? sz.w : 0, sz ? sz.len : 0, sz ? sz.w : 0);
     const [cr, cg, cb] = cmapJS(0.22 + 0.78 * t, state.mode);
     _c.setRGB(cr, cg, cb);
@@ -1125,7 +1214,7 @@ const sheets = new THREE.Mesh(sheetGeo, new THREE.ShaderMaterial({
       vec3 p = position;
       float zn = p.z / ${(SPAN / 2).toFixed(1)};
       p.y += uSagAmp * zn * zn;              // follow the conductor sag along the span
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * modelVisualizaciónMatrix * vec4(p, 1.0);
     }`,
   fragmentShader: /* glsl */`
     precision highp float;
@@ -1212,7 +1301,7 @@ function updateSheets(cosT, sinT) {
 }
 
 function syncSheetsVisible() {
-  sheets.visible = state.showSheets && state.showContours;
+  sheets.visible = state.showSheets && state.showContornos;
 }
 
 // ---------------------------------------------------------------- legend
@@ -1237,7 +1326,7 @@ function drawLegend() {
   const cv = document.getElementById('legendCanvas');
   const ctx = cv.getContext('2d');
   const isE = state.mode === 'E';
-  const isPot = state.showContours;
+  const isPot = state.showContornos;
   for (let i = 0; i < cv.height; i++) {
     const t = 1 - i / (cv.height - 1);
     const [r, g, b] = isPot ? divmapJS(t * 2 - 1) : cmapJS(t, state.mode);
@@ -1249,12 +1338,12 @@ function drawLegend() {
   document.getElementById('legLoTxt').style.display = isPot ? '' : 'none';
   if (isPot) {
     const s = fieldUniforms.uPotScale.value;
-    document.getElementById('legendTitle').textContent = isE ? 'V potential' : 'Flux lines (Aᴢ)';
+    document.getElementById('legendTitle').textContent = isE ? 'Potencial V' : 'Líneas de flujo (Aᴢ)';
     document.getElementById('legHi').textContent = '+ ' + fmtPot(s);
     document.getElementById('legMid').textContent = '0';
     document.getElementById('legLoTxt').textContent = '− ' + fmtPot(s);
   } else {
-    document.getElementById('legendTitle').textContent = isE ? '|E| field' : '|B| field';
+    document.getElementById('legendTitle').textContent = isE ? 'Campo |E|' : 'Campo |B|';
     const f = isE ? fmtE : fmtB;
     const lo = activeLo(), hi = isE ? E_HI : B_HI;
     const mid = Math.exp((Math.log(lo) + Math.log(hi)) / 2);
@@ -1275,12 +1364,12 @@ function drawChart() {
   const unit = v => isE ? v / 1000 : v * 1e6;   // kV/m or µT
 
   // x range follows the shared significant-field extent, which only changes
-  // with the line configuration or mode — never with the probe height
+  // with the line configuration or mode — never with the probe altura
   const xMax = fieldExtent || 40;
   const xMin = -xMax, NPTS = 160;
 
-  // fixed Y ceiling: 1.1 x the profile max at the height slider's maximum (10 m),
-  // so the axis holds still while the probe height moves
+  // fixed Y ceiling: 1.1 x the profile max at the altura slider's maximum (10 m),
+  // so the axis holds still while the probe altura moves
   const PROBE_MAX = 10;
   let peakTop = 0;
   for (let x = 0; x <= 150; x += 2)
@@ -1322,8 +1411,8 @@ function drawChart() {
 
   const hTxt = state.probeH.toFixed(2) + ' m';
   document.getElementById('chartTitle').textContent = isE
-    ? `E-field profile (rms, kV/m, at ${hTxt} height)`
-    : `B-field profile (rms, µT, at ${hTxt} height)`;
+    ? `E-field profile (rms, kV/m, at ${hTxt} altura)`
+    : `B-field profile (rms, µT, at ${hTxt} altura)`;
 
   let eMax = 0, bMax = 0;
   for (let i = 0; i <= NPTS; i++) {
@@ -1333,9 +1422,9 @@ function drawChart() {
   }
   const nPhase = conductors.filter(c => !c.shield).length;
   document.getElementById('readout').innerHTML =
-    `Max E (${hTxt}): <b>${(eMax / 1000).toFixed(2)} kV/m</b><br>` +
-    `Max B (${hTxt}): <b>${(bMax * 1e6).toFixed(2)} µT</b><br>` +
-    `Phase subconductors: <b>${nPhase}</b>` +
+    `E máx. (${hTxt}): <b>${(eMax / 1000).toFixed(2)} kV/m</b><br>` +
+    `B máx. (${hTxt}): <b>${(bMax * 1e6).toFixed(2)} µT</b><br>` +
+    `Subconductores de fase: <b>${nPhase}</b>` +
     (state.shieldWires ? ` &nbsp;·&nbsp; shields: <b>2</b>` : '');
 }
 
@@ -1368,7 +1457,7 @@ function drawPhasors(theta) {
 // ---------------------------------------------------------------- UI wiring
 // shared significant-field extent: the arrow grids and the plane width follow
 // the same 5%-of-peak decay rule the profile chart uses (sampled at several
-// heights so it reflects the whole cross-section, not just the probe height)
+// alturas so it reflects the whole cross-section, not just the probe altura)
 let fieldExtent = 0;
 function updateFieldExtent() {
   let peak = 0, edge = 30;
@@ -1430,20 +1519,6 @@ bindSlider('sagSlider', 'sagVal', () => state.sag, v => state.sag = v, v => v + 
 bindSlider('aSlider', 'aVal', () => state.visHz, v => state.visHz = v, v => v.toFixed(2) + ' cyc/s');
 bindSlider('zSlider', 'zVal', () => state.planeZ, v => state.planeZ = v, v => v === 0 ? 'midspan' : (v > 0 ? '+' : '') + v + ' m');
 
-// Tower tilt readings are independent sensor measurements; they do not rotate or
-// modify the existing tower geometry. Inputs are placeholders until a sensor feed
-// (e.g. ESP32/API/WebSocket) is connected.
-const towerTiltReadings = [0, 0, 0, 0];
-towerTiltReadings.forEach((reading, i) => {
-  const input = document.getElementById('tilt' + i);
-  input.value = reading.toFixed(2);
-  input.addEventListener('input', () => {
-    const value = input.value === '' ? null : Number(input.value);
-    if (value === null || !Number.isFinite(value)) return;
-    towerTiltReadings[i] = Math.max(-90, Math.min(90, value));
-  });
-});
-
 // cross-section opacity: shader-only, no physics re-solve
 const paSlider = document.getElementById('paSlider'), paVal = document.getElementById('paVal');
 const fmtAlpha = v => Math.round(v * 100) + '%';
@@ -1469,21 +1544,21 @@ function setMode(m) {
 btnE.addEventListener('click', () => setMode('E'));
 btnB.addEventListener('click', () => setMode('B'));
 
-// independent layer toggles: Vectors gates all field arrows, Contours switches
+// independent layer toggles: Vectores gates all field arrows, Contornos switches
 // the potential layer (plane rendering + 3D sheets)
 const btnVec = document.getElementById('btnVec'), btnPot = document.getElementById('btnPot');
 function applyVectorVisibility() {
-  arrows.visible = state.showVectors && state.showArrows && state.showPlane;
-  volArrows.visible = state.showVectors && state.showVolArrows;
+  arrows.visible = state.showVectores && state.showArrows && state.showPlane;
+  volArrows.visible = state.showVectores && state.showVolArrows;
 }
 btnVec.addEventListener('click', () => {
-  state.showVectors = !state.showVectors;
-  btnVec.classList.toggle('active', state.showVectors);
+  state.showVectores = !state.showVectores;
+  btnVec.classList.toggle('active', state.showVectores);
   applyVectorVisibility();
 });
 btnPot.addEventListener('click', () => {
-  state.showContours = !state.showContours;
-  btnPot.classList.toggle('active', state.showContours);
+  state.showContornos = !state.showContornos;
+  btnPot.classList.toggle('active', state.showContornos);
   syncSheetsVisible();
   pushUniforms(); drawLegend();
 });
@@ -1526,7 +1601,7 @@ function setPlane(on) {
   planeChk.checked = on;
   btnPlane.classList.toggle('active', on);   // keep the modeBox pill in sync
   fieldPlane.visible = on;
-  applyVectorVisibility();          // the in-plane arrows belong to the 2D plane
+  applyVectorVisibility();          // the in-plane arrows belong to the Plano 2D
   syncPlaneCtls();
 }
 planeChk.addEventListener('change', e => setPlane(e.target.checked));
@@ -1545,7 +1620,7 @@ document.getElementById('zeroChk').addEventListener('change', e => {
   fieldUniforms.uShowZero.value = state.showZero ? 1 : 0;   // 3D sheet updates next frame
 });
 // bottom chips: field profile chart and phasor clock
-// on small screens the expanded Configuration sheet and these boxes are mutually
+// on small screens the expanded Configuración sheet and these boxes are mutually
 // exclusive — opening one side closes the other
 const isMobile = () => innerWidth <= 700 || innerHeight <= 540;
 const phasorBox = document.getElementById('phasorBox');
@@ -1621,7 +1696,7 @@ function setCinematic(on) {
 chipCineEl.addEventListener('click', () => setCinematic(!state.cinematic));
 cineChk.addEventListener('change', e => setCinematic(e.target.checked));
 
-// keyboard shortcuts: v = vectors, c = contours, e = E field, b = B field,
+// keyboard shortcuts: v = vectors, c = contours, e = Campo E, b = Campo B,
 // p = cross-section plane (2D)
 addEventListener('keydown', e => {
   const t = e.target;
@@ -1637,7 +1712,7 @@ addEventListener('keydown', e => {
   }
 });
 
-// probe height for the field profile (chart-only, no re-solve needed)
+// probe altura for the field profile (chart-only, no re-solve needed)
 const probeSlider = document.getElementById('probeSlider');
 paintSlider(probeSlider, true);
 probeSlider.addEventListener('input', () => {
@@ -1672,6 +1747,179 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
+
+// ---------------------------------------------------------------- tower tilt monitoring + CSV ingestion
+const tiltRecords = [];
+let selectedRecordIndex = 0;
+let csvLoaded = false;
+const tiltExaggeration = 3.0; // visualization only; displayed values are never scaled
+const towerSelect = document.getElementById('towerSelect');
+const recordSlider = document.getElementById('recordSlider');
+const csvMessage = document.getElementById('csvMessage');
+
+function parseCSV(text) {
+  // Small RFC-4180-friendly parser (quoted commas and escaped quotes supported).
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+    else if (ch === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell.length || row.length) { row.push(cell.trim()); rows.push(row); }
+  if (rows.length < 2) throw new Error('El CSV debe contener una cabecera y al menos una fila de datos.');
+  const headers = rows.shift().map(h => h.trim().toLowerCase().replace(/[ ()-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, ''));
+  const find = (...names) => names.map(n => headers.indexOf(n)).find(i => i >= 0);
+  const ti = find('timestamp','datetime','date','time');
+  const id = find('tower_id','tower','sensor_id','id');
+  const xi = find('tilt_x_deg','tilt_x','x_tilt_deg','x_deg','roll_deg');
+  const yi = find('tilt_y_deg','tilt_y','y_tilt_deg','y_deg','pitch_deg');
+  const single = find('tilt_deg','tilt','inclination_deg','angle_deg');
+  if (xi === undefined && yi === undefined && single === undefined)
+    throw new Error('No se han encontrado columnas de inclinación. Usa tilt_x_deg / tilt_y_deg o tilt_deg.');
+  return rows.filter(r => r.some(v => v !== '')).map((r, i) => {
+    const number = j => j === undefined || r[j] === '' ? 0 : Number(r[j]);
+    const x = xi !== undefined ? number(xi) : (single !== undefined ? number(single) : 0);
+    const y = yi !== undefined ? number(yi) : 0;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(`Invalid tilt value on data row ${i + 2}.`);
+    return { timestamp: ti !== undefined ? (r[ti] || `Registro ${i+1}`) : `Registro ${i+1}`,
+      tower: id !== undefined && r[id] ? r[id] : 'T-01', x, y };
+  });
+}
+function currentTowerRecords() {
+  const id = towerSelect.value;
+  return tiltRecords.filter(r => r.tower === id).sort((a,b) => {
+    const da = Date.parse(a.timestamp), db = Date.parse(b.timestamp);
+    return Number.isFinite(da) && Number.isFinite(db) ? da-db : 0;
+  });
+}
+function applyTilt(x, y) {
+  const radians = Math.PI / 180;
+  const gx = towerVisuals[1]; // selected tower is emphasized at the second tower position
+  // Rotate around the foundation: X tilt leans along the line (world Z), Y across it (world X).
+  towerVisuals.forEach((g, i) => {
+    const selected = i === Math.max(0, Math.min(3, towerSelect.selectedIndex));
+    const tx = selected ? x : 0, ty = selected ? y : 0;
+    g.rotation.set(tx * radians * tiltExaggeration, 0, -ty * radians * tiltExaggeration, 'XYZ');
+  });
+}
+function drawTiltChart(records, activeIndex) {
+  const canvas = document.getElementById('tiltChart'), ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height, pad = {l:42,r:12,t:12,b:25};
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = '#0c1421'; ctx.fillRect(0,0,w,h);
+  if (!records.length) {
+    ctx.fillStyle = '#8293aa'; ctx.font = '13px sans-serif'; ctx.fillText('Carga un archivo CSV para mostrar el historial de inclinación medida', 55, 92);
+    return;
+  }
+  const maxAbs = Math.max(1, ...records.flatMap(r => [Math.abs(r.x),Math.abs(r.y)])) * 1.15;
+  const X = i => pad.l + i / Math.max(1,records.length-1) * (w-pad.l-pad.r);
+  const Y = v => pad.t + (maxAbs-v)/(2*maxAbs) * (h-pad.t-pad.b);
+  ctx.strokeStyle = '#26364b'; ctx.lineWidth = 1;
+  for (let k=0;k<=4;k++) {
+    const v = -maxAbs + 2*maxAbs*k/4, yy=Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l,yy); ctx.lineTo(w-pad.r,yy); ctx.stroke();
+    ctx.fillStyle='#8091a8'; ctx.font='10px sans-serif'; ctx.textAlign='right';
+    ctx.fillText(v.toFixed(1)+'°',pad.l-6,yy+3);
+  }
+  [[r=>r.x,'#38bdf8'],[r=>r.y,'#f59e0b']].forEach(([get,color])=>{
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath();
+    records.forEach((r,i)=>{const xx=X(i), yy=Y(get(r)); if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}); ctx.stroke();
+  });
+  const xx=X(activeIndex);
+  ctx.strokeStyle='#e5edf8'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(xx,pad.t); ctx.lineTo(xx,h-pad.b); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#8091a8'; ctx.font='10px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Registros anteriores  →  Registros posteriores',w/2,h-7);
+}
+function updateTiltDashboard() {
+  const records = currentTowerRecords();
+  const idx = Math.max(0, Math.min(selectedRecordIndex, records.length-1));
+  selectedRecordIndex = idx;
+  recordSlider.max = Math.max(0, records.length-1);
+  recordSlider.value = idx;
+  const r = records[idx];
+  const x = r ? r.x : 0, y = r ? r.y : 0, resultant = Math.hypot(x,y);
+  document.getElementById('tiltX').textContent = x.toFixed(2)+'°';
+  document.getElementById('tiltY').textContent = y.toFixed(2)+'°';
+  document.getElementById('tiltR').textContent = resultant.toFixed(2)+'°';
+  document.getElementById('towerName').textContent = towerSelect.value;
+  document.getElementById('sampleTime').textContent = r ? r.timestamp : (csvLoaded ? 'Sin datos para esta torre' : 'Modo de simulación');
+  const status = document.getElementById('tiltStatus');
+  const statusText = document.getElementById('statusText');
+  status.classList.toggle('warn', resultant >= 0.5 && resultant < 1.0);
+  status.classList.toggle('alert', resultant >= 1.0);
+  statusText.textContent = resultant >= 1.0 ? 'Atención · se ha superado el umbral orientativo' :
+    resultant >= 0.5 ? 'Warning · monitor trend' : 'Normal · dentro del umbral orientativo';
+  applyTilt(x,y);
+  drawTiltChart(records,idx);
+  document.getElementById('recordIndex').textContent = records.length ? `Registro ${idx+1} de ${records.length}` : 'Sin registros';
+  document.getElementById('recordDate').textContent = r ? r.timestamp : '—';
+}
+function setRecords(records, sourceName) {
+  tiltRecords.splice(0, tiltRecords.length, ...records);
+  csvLoaded = true;
+  const ids = [...new Set(records.map(r=>r.tower))];
+  towerSelect.innerHTML = '';
+  ids.forEach(id=>{ const o=document.createElement('option'); o.value=id; o.textContent=id; towerSelect.appendChild(o); });
+  selectedRecordIndex = 0;
+  csvMessage.textContent = `Se han cargado ${records.length} medidas desde ${sourceName}. Selecciona una torre y desplázate por el historial inferior.`;
+  updateTiltDashboard();
+}
+towerSelect.addEventListener('change',()=>{selectedRecordIndex=0;updateTiltDashboard();});
+recordSlider.addEventListener('input',()=>{selectedRecordIndex=Number(recordSlider.value);updateTiltDashboard();});
+document.getElementById('clearCsv').addEventListener('click',()=>{
+  tiltRecords.length=0; csvLoaded=false;
+  towerSelect.innerHTML=['T-01','T-02','T-03','T-04'].map(v=>`<option value="${v}">${v}</option>`).join('');
+  csvMessage.textContent='Datos CSV borrados. Se muestra la referencia de inclinación cero.';
+  selectedRecordIndex=0; updateTiltDashboard();
+});
+document.getElementById('sampleCsv').addEventListener('click',()=>{
+  const base=Date.now()-23*3600000;
+  const demo=[];
+  for(let i=0;i<24;i++) demo.push({tower:'T-01',timestamp:new Date(base+i*3600000).toISOString().replace('T',' ').slice(0,16),x:0.08+i*0.018+Math.sin(i/3)*0.04,y:-0.05+i*0.009+Math.cos(i/4)*0.03});
+  for(let i=0;i<24;i++) demo.push({tower:'T-02',timestamp:new Date(base+i*3600000).toISOString().replace('T',' ').slice(0,16),x:0.12+Math.sin(i/5)*0.06,y:0.04+Math.cos(i/6)*0.04});
+  setRecords(demo,'built-in example');
+});
+updateTiltDashboard();
+
+// Visualización switch: the same 3D transmission-line scene supports both dashboards.
+const viewToggle = document.getElementById('viewToggle');
+function setDisplayMode(showField) {
+  document.body.classList.toggle('field-view', showField);
+  viewToggle.textContent = showField ? 'Ver monitorización de inclinación' : 'Ver campos eléctricos';
+  viewToggle.setAttribute('aria-pressed', String(showField));
+  if (showField) {
+    applyTilt(0, 0); // restore the un-tilted reference geometry in field-explorer mode
+    fieldPlane.visible = state.showPlane;
+    arrows.visible = state.showVectores && state.showArrows && state.showPlane;
+    volArrows.visible = state.showVectores && state.showVolArrows;
+    sheets.visible = state.showSheets && state.showContornos;
+    if (typeof zeroPlane !== 'undefined') zeroPlane.visible = state.showZero && state.showContornos;
+    refreshAll();
+  } else {
+    fieldPlane.visible = false;
+    arrows.visible = false;
+    volArrows.visible = false;
+    sheets.visible = false;
+    if (typeof zeroPlane !== 'undefined') zeroPlane.visible = false;
+    updateTiltDashboard();
+  }
+}
+viewToggle.addEventListener('click', () => setDisplayMode(!document.body.classList.contains('field-view')));
+
+// CSV ingestion hook: when the user supplies a file location or data endpoint,
+// it can be connected here without adding a file-picker control to the interface.
+window.loadTowerTiltCSVText = (csvText, sourceLabel = 'configured CSV source') => {
+  try { setRecords(parseCSV(csvText), sourceLabel); return { success: true, rows: tiltRecords.length }; }
+  catch (error) { csvMessage.textContent = 'Error en el CSV: ' + error.message; return { success: false, error: error.message }; }
+};
+
 // ---------------------------------------------------------------- animation loop
 let theta = 0;
 let avgFrameMs = 0;
@@ -1694,6 +1942,11 @@ function animate() {
 }
 
 refreshAll();
+fieldPlane.visible = false;
+arrows.visible = false;
+volArrows.visible = false;
+sheets.visible = false;
+updateTiltDashboard();
 animate();
 window.__viz = { camera, controls, state, geom,
   debug: () => ({ fieldExtent, planeScaleX: +fieldPlane.scale.x.toFixed(3),
@@ -1707,30 +1960,30 @@ window.__viz = { camera, controls, state, geom,
     return { segs: sheetGeo.drawRange.count / 6, ms: +(performance.now() - t0).toFixed(2) }; } };
 
 // ---------------------------------------------------------------- guided tour
-const TOUR_KEY = 'powerviz.tourDone';
+const TOUR_KEY = 'powerviz.tourFinalizar';
 const tourDim = document.getElementById('tourDim');
 const tourRing = document.getElementById('tourRing');
 const tourCard = document.getElementById('tourCard');
 
 const tourSteps = [
-  { title: 'Welcome! ⚡', target: null,
-    text: 'A live 3D visualization of the electric and magnetic fields around a three-phase transmission line — solved from real physics in your browser and animated at a slowed-down 60 Hz.' },
-  { title: 'E field vs B field', target: '#modeBox',
-    text: 'Switch what you see. The E field scales with voltage, the B field with current — each has its own color palette.' },
-  { title: 'Color scale', target: '#legend',
-    text: 'The magnitude scale for the colored cross-section plane. It is logarithmic: from a weak field far away up to the intense field at the conductor surfaces.' },
-  { title: 'Explore in 3D', target: null,
-    text: 'Drag with one finger to orbit and pinch to zoom (on PC: drag, scroll, right-drag to pan). Look down the corridor to see the field arrows repeat along the whole line.' },
-  { title: 'Quick panels', target: '#chips',
-    text: 'These buttons open the field profile chart and the three-phase phasor clock. The ? replays this tour.' },
-  { title: 'Field profile', target: '#chartBox',
-    text: 'RMS field versus lateral distance at a probe height. Drag the small vertical slider to change the height — it starts at 1 m, the standard for EMF studies.',
+  { title: '¡Bienvenido! ⚡', target: null,
+    text: 'Visualización 3D en tiempo real de los campos eléctricos y magnéticos alrededor de una línea de transporte trifásica. El cálculo se basa en principios físicos y se anima a una frecuencia de 60 Hz ralentizada.' },
+  { title: 'Campo E vs Campo B', target: '#modeBox',
+    text: 'Switch what you see. The Campo E scales with voltage, the Campo B with current — each has its own color palette.' },
+  { title: 'Escala de colores', target: '#legend',
+    text: 'Escala de magnitud del plano coloreado de sección transversal. Es logarítmica: desde campos débiles a gran distancia hasta campos intensos en la superficie de los conductores.' },
+  { title: 'Explora en 3D', target: null,
+    text: 'Arrastra con un dedo para orbitar y pellizca para aplicar zoom (en PC: arrastra, usa la rueda y arrastra con el botón derecho para desplazar). Mira a lo largo de la línea para observar cómo se repiten las flechas del campo.' },
+  { title: 'Paneles rápidos', target: '#chips',
+    text: 'Estos botones muestran la gráfica del perfil del campo y el diagrama fasorial trifásico. El botón ? vuelve a iniciar este recorrido.' },
+  { title: 'Perfil del campo', target: '#chartBox',
+    text: 'Campo eficaz en función de la distancia lateral para una altura de sonda determinada. Arrastra el pequeño control vertical para cambiar la altura; el valor inicial es 1 m, habitual en estudios de campos electromagnéticos.',
     enter() { this._was = chartBoxEl.style.display !== 'none';
               if (isMobile()) panelEl.classList.add('collapsed');
               setBox(chartBoxEl, chipChartEl, true); },
     leave() { if (!this._was) setBox(chartBoxEl, chipChartEl, false); } },
-  { title: 'Configuration', target: '#panel',
-    text: 'Everything about the line lives here: voltage, current, spacing, height, sag, bundle geometry, shield wires, and the cross-section position along the span.',
+  { title: 'Configuración', target: '#panel',
+    text: 'Everything about the line lives here: voltage, current, spacing, altura, sag, bundle geometry, shield wires, and the cross-section position along the span.',
     enter() {
       this._wasCollapsed = panelEl.classList.contains('collapsed');
       this._chartWas = chartBoxEl.style.display !== 'none';
@@ -1742,8 +1995,8 @@ const tourSteps = [
       if (this._wasCollapsed) panelEl.classList.add('collapsed');
       if (isMobile()) { setBox(chartBoxEl, chipChartEl, this._chartWas); setBox(phasorBox, chipPhasorEl, this._phasorWas); }
     } },
-  { title: 'You are set! 🎉', target: null,
-    text: 'Try it: raise the current and watch B grow while E stays put — or add subconductors and watch the surface field relax. Replay this tour anytime with the ? button.' },
+  { title: '¡Todo listo! 🎉', target: null,
+    text: 'Prueba a aumentar la corriente y observa cómo crece B mientras E permanece constante. También puedes añadir subconductores y observar cómo disminuye el campo superficial. Puedes repetir este recorrido en cualquier momento con el botón ?.' },
 ];
 
 let tourIdx = -1;
@@ -1789,8 +2042,8 @@ function showTourStep(i) {
   document.getElementById('tourTitle').textContent = step.title;
   document.getElementById('tourText').textContent = step.text;
   document.getElementById('tourStepNum').textContent = (i + 1) + ' / ' + tourSteps.length;
-  document.getElementById('tourBack').disabled = i === 0;
-  document.getElementById('tourNext').textContent = i === tourSteps.length - 1 ? 'Done' : 'Next';
+  document.getElementById('tourAnterior').disabled = i === 0;
+  document.getElementById('tourSiguiente').textContent = i === tourSteps.length - 1 ? 'Finalizar' : 'Siguiente';
   tourCard.style.display = 'block';
   positionTour();                        // sync: rAF can be suspended in hidden tabs
   requestAnimationFrame(positionTour);   // and again after enter() layout settles
@@ -1803,11 +2056,11 @@ function endTour() {
   try { localStorage.setItem(TOUR_KEY, '1'); } catch {}
 }
 
-document.getElementById('tourNext').addEventListener('click', () =>
+document.getElementById('tourSiguiente').addEventListener('click', () =>
   tourIdx === tourSteps.length - 1 ? endTour() : showTourStep(tourIdx + 1));
-document.getElementById('tourBack').addEventListener('click', () =>
+document.getElementById('tourAnterior').addEventListener('click', () =>
   tourIdx > 0 && showTourStep(tourIdx - 1));
-document.getElementById('tourSkip').addEventListener('click', endTour);
+document.getElementById('tourOmitir').addEventListener('click', endTour);
 document.getElementById('chipTour').addEventListener('click', () => showTourStep(0));
 addEventListener('resize', () => requestAnimationFrame(positionTour));
 
